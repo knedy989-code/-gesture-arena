@@ -2,25 +2,28 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gesture Arena — Motion Capture Lab</title>
+<title>Gesture Arena — Multiplayer Motion Capture</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b16;color:#eef8ff;font:15px system-ui}#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.panel{background:#08192be8;border:1px solid #45cfff55;border-radius:15px;backdrop-filter:blur(12px);box-shadow:0 10px 40px #0005}#top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}#brand{padding:10px 13px;font-weight:900;letter-spacing:1.5px}#status{padding:10px 13px;color:#8eeaff;font-size:12px;text-align:right}#side{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(310px,calc(100vw - 24px));padding:14px}#side h2{font-size:16px;margin:0 0 8px}#side p{font-size:12px;line-height:1.45;color:#b7ccdc;margin:5px 0 10px}button{border:0;border-radius:11px;background:linear-gradient(120deg,#087ca8,#16b9d1);color:white;font-weight:800;padding:13px 16px;width:100%;font-size:14px}button:disabled{opacity:.5}#stop{margin-top:7px;background:#20384d}#video{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(210px,36vw);aspect-ratio:4/3;object-fit:cover;transform:scaleX(-1);border:1px solid #54dfff88;border-radius:14px;background:#0a1523;display:none}#readout{position:fixed;top:66px;left:12px;padding:9px 12px;font-size:12px;color:#b9d5e6;line-height:1.6}#readout b{color:#70e6ff}#message{color:#ffc4a9;white-space:pre-wrap;font-size:11px;margin-top:7px}#hint{position:fixed;right:12px;top:66px;max-width:180px;padding:9px 11px;font-size:11px;color:#b9d5e6;text-align:right}@media(max-width:520px){#video{width:125px}#hint{max-width:140px;font-size:10px}#side{max-width:235px}#side p{font-size:11px}}
 #lobby{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 28px));padding:20px;background:#08192bf5}#lobby[hidden]{display:none}.lobby-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.eyebrow{font-size:10px;letter-spacing:2px;color:#62dcff;font-weight:900}.lobby-head h1{font-size:25px;margin:5px 0}.lobby-head p{font-size:12px;color:#b7ccdc;margin:0 0 17px}.smallbtn{width:36px;padding:5px;background:#20384d;font-size:23px}.room-created{margin-top:10px;padding:12px;border:1px solid #48d5ff66;border-radius:12px;text-align:center}.room-created span,.room-created small{display:block;color:#a8c5d6;font-size:10px}.room-created strong{display:block;font-size:34px;letter-spacing:8px;color:#72e5ff;padding:4px}.divider{display:flex;align-items:center;gap:10px;color:#85a9bf;font-size:10px;margin:17px 0}.divider:before,.divider:after{content:'';height:1px;background:#31536b;flex:1}#lobby label{display:block;font-size:11px;color:#b9d5e6;margin:0 0 7px}#joinCode{width:100%;border:1px solid #42728b;background:#06111e;color:#fff;border-radius:10px;padding:13px;font-size:22px;letter-spacing:9px;text-align:center;margin-bottom:8px;outline:none}#joinCode:focus{border-color:#53ddff}.secondary{background:#20384d}#lobbyMessage{font-size:11px;color:#ffc4a9;margin-top:10px;min-height:15px}@media(max-height:650px){#lobby{top:52%;padding:14px}}#cameraGate{position:fixed;z-index:10;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(410px,calc(100vw - 28px));padding:24px;background:#08192bf7;text-align:center}#cameraGate[hidden]{display:none}.gate-icon{font-size:40px;color:#65e3ff;margin-bottom:7px}.eyebrow{font-size:10px;letter-spacing:2px;color:#62dcff;font-weight:900}#cameraGate h1{font-size:24px;margin:8px 0}#cameraGate p{font-size:13px;line-height:1.5;color:#b7ccdc;margin:0 0 18px}#gateMessage{font-size:11px;color:#ffc4a9;margin-top:10px;min-height:15px}</style>
 </head>
 <body>
-<div id="view"></div><div id="cameraGate" class="panel"><div class="gate-icon">◉</div><div class="eyebrow">GESTURE ARENA</div><h1>Camera access needed</h1><p>Gesture Arena uses your camera to track your body and hand movements and animate your fighter. Your camera feed stays on this device.</p><button id="allowCamera">ALLOW CAMERA & CONTINUE</button><button id="skipCamera" class="secondary" style="margin-top:8px">CONTINUE WITHOUT CAMERA</button><div id="gateMessage" role="status"></div></div><div id="lobby" class="panel"><div class="lobby-head"><div><div class="eyebrow">GESTURE ARENA</div><h1>Enter the Arena</h1><p>Play solo now or prepare a room for a friend.</p></div><button id="hideLobby" class="smallbtn">×</button></div><button id="createRoom">CREATE GAME</button><div id="roomCreated" class="room-created" hidden><span>YOUR ROOM CODE</span><strong id="roomCode">----</strong><small>Local preview only — online room sharing needs the multiplayer server.</small></div><div class="divider"><span>OR JOIN A GAME</span></div><label for="joinCode">ENTER 4-DIGIT CODE</label><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="one-time-code"><button id="joinRoom" class="secondary">JOIN GAME</button><div id="lobbyMessage" role="status"></div></div>
+<div id="view"></div><div id="cameraGate" class="panel"><div class="gate-icon">◉</div><div class="eyebrow">GESTURE ARENA</div><h1>Camera access needed</h1><p>Gesture Arena uses your camera to track your body and hand movements and animate your fighter. Your camera feed stays on this device.</p><button id="allowCamera">ALLOW CAMERA & CONTINUE</button><button id="skipCamera" class="secondary" style="margin-top:8px">CONTINUE WITHOUT CAMERA</button><div id="gateMessage" role="status"></div></div><div id="lobby" class="panel"><div class="lobby-head"><div><div class="eyebrow">GESTURE ARENA</div><h1>Enter the Arena</h1><p>Play solo now or prepare a room for a friend.</p></div><button id="hideLobby" class="smallbtn">×</button></div><button id="createRoom">CREATE GAME</button><div id="roomCreated" class="room-created" hidden><span>YOUR ROOM CODE</span><strong id="roomCode">----</strong><small>Local preview only — online room sharing needs the multiplayer server.</small></div><div class="divider"><span>OR JOIN A GAME</span></div><label for="joinCode">ENTER 4-DIGIT CODE</label><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="one-time-code"><button id="joinRoom" class="secondary">JOIN GAME</button><div id="lobbyMessage" role="status"></div><button id="leaveRoom" class="secondary" style="margin-top:8px">LEAVE ROOM</button></div>
 <div id="top"><div id="brand" class="panel">GESTURE <span style="color:#55ddff">ARENA</span></div><div id="status" class="panel">MOTION LAB · CAMERA OFF</div></div>
 <div id="readout" class="panel">BODY <b id="bodyState">waiting</b><br>HANDS <b id="handState">waiting</b><br>FPS <b id="fps">—</b></div>
 <div id="hint" class="panel">Stand back so your upper body is visible. Move slowly to test the tracking.</div>
 <div id="side" class="panel"><h2>Full-body + finger tracking</h2><p>Tracks your head, shoulders, arms, hands, fingers, torso, hips, legs and feet. Keep your whole body in frame for best results. Camera processing happens on this device.</p><button id="start">ENABLE CAMERA & TRACKING</button><button id="stop" disabled>STOP CAMERA</button><div id="message"></div></div>
 <video id="video" playsinline muted autoplay></video>
+<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {FilesetResolver,PoseLandmarker,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,poseTask,handTask,stream,active=false,lastVideoTime=-1,frames=0,lastFps=performance.now(),cameraGranted=false;
+let peer=null,roomConnection=null,roomCode='',roomRole='',localPose=null,localHands=[],lastNetworkSend=0;
 const avatar=new THREE.Group(),poseNodes=[],poseBones=[],handRigs=[];
+const remoteAvatar=new THREE.Group(),remotePoseNodes=[],remotePoseBones=[],remoteHandRigs=[];
 const poseLinks=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[15,17],[15,19],[15,21],[16,18],[16,20],[16,22]];
 const handLinks=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[17,0]];
 const jointMat=new THREE.MeshStandardMaterial({color:0x8deaff,emissive:0x07536c,emissiveIntensity:1.2,metalness:.45,roughness:.25});
@@ -39,15 +42,19 @@ function init(){
  const ring=new THREE.Mesh(new THREE.TorusGeometry(4.7,.025,8,90),new THREE.MeshBasicMaterial({color:0x20b9e8}));ring.rotation.x=Math.PI/2;ring.position.y=.01;scene.add(ring);
  for(let i=0;i<33;i++)poseNodes.push(sphere(avatar,jointMat,.085));for(const [a,b] of poseLinks)poseBones.push([a,b,segment(avatar,boneMat,.075)]);
  for(let h=0;h<2;h++){const rig={nodes:[],bones:[]};for(let i=0;i<21;i++)rig.nodes.push(sphere(avatar,handMat,.045));for(const [a,b] of handLinks)rig.bones.push([a,b,segment(avatar,handMat,.025)]);handRigs.push(rig)}
- scene.add(avatar);avatar.position.y=0;const grid=new THREE.GridHelper(16,32,0x1b7898,0x12334b);grid.position.y=0;scene.add(grid);
+ scene.add(avatar);avatar.position.set(-2.0,0,0);poseNodes.forEach(n=>n.visible=false);poseBones.forEach(x=>x[2].visible=false);handRigs.forEach(r=>{r.nodes.forEach(n=>n.visible=false);r.bones.forEach(x=>x[2].visible=false)});
+ for(let i=0;i<33;i++){const n=sphere(remoteAvatar,jointMat,.085);n.visible=false;remotePoseNodes.push(n)}
+ for(const [a,b] of poseLinks){const m=segment(remoteAvatar,boneMat,.075);m.visible=false;remotePoseBones.push([a,b,m])}
+ for(let h=0;h<2;h++){const rig={nodes:[],bones:[]};for(let i=0;i<21;i++){const n=sphere(remoteAvatar,handMat,.045);n.visible=false;rig.nodes.push(n)}for(const [a,b] of handLinks){const m=segment(remoteAvatar,handMat,.025);m.visible=false;rig.bones.push([a,b,m])}remoteHandRigs.push(rig)}
+ remoteAvatar.position.set(2.0,0,0);scene.add(remoteAvatar);const grid=new THREE.GridHelper(16,32,0x1b7898,0x12334b);grid.position.y=0;scene.add(grid);
  animate();
 }
-function showPose(result){const p=result.landmarks?.[0];if(!p){$('bodyState').textContent='not found';poseNodes.forEach(n=>n.visible=false);poseBones.forEach(x=>x[2].visible=false);return}
+function showPose(result){const p=result.landmarks?.[0];localPose=p||null;if(!p){$('bodyState').textContent='not found';poseNodes.forEach(n=>n.visible=false);poseBones.forEach(x=>x[2].visible=false);return}
  $('bodyState').textContent='tracking';const pts=p.map(point3);poseNodes.forEach((n,i)=>{n.visible=!!p[i]&&((p[i].visibility??1)>.35);if(n.visible)n.position.copy(pts[i])});
  poseBones.forEach(([a,b,m])=>{m.visible=(p[a]?.visibility??0)>.35&&(p[b]?.visibility??0)>.35;if(m.visible)updateBone(m,pts[a],pts[b])});
 }
 function showHands(result){
- const hands=result.landmarks||[];
+ const hands=result.landmarks||[];localHands=hands;
  $('handState').textContent=hands.length?hands.length+' detected':'not found';
  handRigs.forEach((rig,index)=>{
   const landmarks=hands[index];
@@ -71,20 +78,104 @@ async function start(){if(!navigator.mediaDevices?.getUserMedia){$('message').te
 }
 function stop(){active=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').style.display='none';$('stop').disabled=true;$('status').textContent='MOTION LAB · CAMERA OFF';$('start').disabled=false;$('bodyState').textContent='waiting';$('handState').textContent='waiting';poseNodes.forEach(n=>n.visible=false);poseBones.forEach(x=>x[2].visible=false);handRigs.forEach(r=>{r.nodes.forEach(n=>n.visible=false);r.bones.forEach(x=>x[2].visible=false)})}
 function animate(){requestAnimationFrame(animate);if(active&&$('video').readyState>=2&&$('video').currentTime!==lastVideoTime){lastVideoTime=$('video').currentTime;try{const t=performance.now();showPose(poseTask.detectForVideo($('video'),t));showHands(handTask.detectForVideo($('video'),t));frames++;if(t-lastFps>1000){$('fps').textContent=frames;frames=0;lastFps=t}}catch(e){$('message').textContent='Tracking hiccup: '+e.message}}
+ const now=performance.now();if(roomConnection?.open&&now-lastNetworkSend>50){lastNetworkSend=now;try{roomConnection.send({type:'motion',pose:localPose?.map(p=>({x:p.x,y:p.y,z:p.z,visibility:p.visibility??1}))||[],hands:localHands.map(hand=>hand.map(p=>({x:p.x,y:p.y,z:p.z})))})}catch(e){}}
  if(renderer)renderer.render(scene,camera)}
 $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);
-// Lobby controls. Codes are preview-only until a realtime room server is connected.
-$('createRoom').addEventListener('click',()=>{
- const code=String(Math.floor(1000+Math.random()*9000));
- $('roomCode').textContent=code;
- $('roomCreated').hidden=false;
- $('lobbyMessage').textContent='Preview room created. Online invitations are not active yet.';
-});
-$('joinCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\\D/g,'').slice(0,4)});
-$('joinRoom').addEventListener('click',()=>{
+// Multiplayer rooms use PeerJS Cloud for signaling and encrypted WebRTC data channels.
+// The host gets a server-registered random room ID; guests can only enter an existing code.
+function setRoomMessage(message){$('lobbyMessage').textContent=message}
+function clearRemoteAvatar(){remotePoseNodes.forEach(n=>n.visible=false);remotePoseBones.forEach(x=>x[2].visible=false);remoteHandRigs.forEach(r=>{r.nodes.forEach(n=>n.visible=false);r.bones.forEach(x=>x[2].visible=false)})}
+function renderRemoteMotion(data){
+ const p=data?.pose;
+ if(Array.isArray(p)&&p.length){
+  const pts=p.map(point3);
+  remotePoseNodes.forEach((n,i)=>{n.visible=!!p[i]&&(p[i].visibility??1)>.35;if(n.visible)n.position.copy(pts[i])});
+  remotePoseBones.forEach(([a,b,m])=>{m.visible=!!p[a]&&!!p[b]&&(p[a].visibility??1)>.35&&(p[b].visibility??1)>.35;if(m.visible)updateBone(m,pts[a],pts[b])});
+ }
+ const hands=Array.isArray(data?.hands)?data.hands:[];
+ remoteHandRigs.forEach((rig,index)=>{
+  const landmarks=hands[index];
+  if(!landmarks){rig.nodes.forEach(n=>n.visible=false);rig.bones.forEach(x=>x[2].visible=false);return}
+  const pts=landmarks.map(point3);
+  rig.nodes.forEach((n,i)=>{n.visible=!!pts[i];if(n.visible)n.position.copy(pts[i])});
+  rig.bones.forEach(([a,b,m])=>{m.visible=!!pts[a]&&!!pts[b];if(m.visible)updateBone(m,pts[a],pts[b])});
+ });
+}
+function attachRoomConnection(conn){
+ if(roomConnection&&roomConnection.open){conn.close();return}
+ roomConnection=conn;
+ conn.on('open',()=>{
+  $('status').textContent='MULTIPLAYER · CONNECTED';
+  $('lobby').hidden=true;
+  $('roomCreated').hidden=false;
+  $('roomCode').textContent=roomCode||'JOINED';
+  setRoomMessage('Opponent connected! Both fighters are in the arena.');
+  $('createRoom').disabled=true;$('joinRoom').disabled=true;
+  conn.send({type:'hello',role:roomRole});
+ });
+ conn.on('data',data=>{
+  if(data?.type==='motion')renderRemoteMotion(data);
+  if(data?.type==='hello')$('status').textContent='MULTIPLAYER · OPPONENT READY';
+ });
+ conn.on('close',()=>{
+  roomConnection=null;clearRemoteAvatar();
+  $('status').textContent='MULTIPLAYER · OPPONENT LEFT';
+  $('lobby').hidden=false;setRoomMessage('Your opponent disconnected. You can create or join another room.');
+  $('createRoom').disabled=false;$('joinRoom').disabled=false;
+ });
+ conn.on('error',err=>setRoomMessage('Connection error: '+(err?.message||'Please try again.')));
+}
+function createRoom(){
+ if(!window.Peer){setRoomMessage('Multiplayer library did not load. Refresh and try again.');return}
+ $('createRoom').disabled=true;$('joinRoom').disabled=true;$('roomCreated').hidden=true;
+ setRoomMessage('Creating a private room and reserving a code…');
+ let attempts=0;
+ const reserve=()=>{
+  if(attempts++>=15){$('createRoom').disabled=false;$('joinRoom').disabled=false;setRoomMessage('Could not reserve a room code. Please try again.');return}
+  const code=String(1000+Math.floor(Math.random()*9000));
+  const candidate=new window.Peer('GA'+code,{debug:1});
+  peer=candidate;roomRole='host';roomCode=code;
+  let opened=false;
+  candidate.on('open',()=>{
+   opened=true;$('roomCode').textContent=code;$('roomCreated').hidden=false;
+   setRoomMessage('Room is live. Share this code with one friend. Waiting for them to join…');
+   $('status').textContent='MULTIPLAYER · WAITING FOR PLAYER';
+  });
+  candidate.on('connection',conn=>attachRoomConnection(conn));
+  candidate.on('error',err=>{
+   if(err?.type==='unavailable-id'&&!opened){candidate.destroy();reserve();return}
+   if(!opened){candidate.destroy();peer=null;$('createRoom').disabled=false;$('joinRoom').disabled=false;setRoomMessage('Room server error: '+(err?.message||err?.type||'Try again.'))}
+  });
+ };
+ reserve();
+}
+function joinRoom(){
  const code=$('joinCode').value.trim();
- $('lobbyMessage').textContent=code.length===4?'Room joining is not connected yet. The multiplayer room server still needs to be added.':'Enter all 4 digits to continue.';
-});
+ if(!/^\\d{4}$/.test(code)){setRoomMessage('Enter the 4-digit room code your friend received.');return}
+ if(!window.Peer){setRoomMessage('Multiplayer library did not load. Refresh and try again.');return}
+ $('joinRoom').disabled=true;$('createRoom').disabled=true;setRoomMessage('Finding room '+code+'…');
+ roomCode=code;roomRole='guest';
+ peer=new window.Peer(undefined,{debug:1});
+ peer.on('open',()=>{
+  const conn=peer.connect('GA'+code,{reliable:true,serialization:'json'});
+  attachRoomConnection(conn);
+  const timeout=setTimeout(()=>{if(!roomConnection||!roomConnection.open){setRoomMessage('Could not join that room. Check the code and ask the host to keep the lobby open.');$('joinRoom').disabled=false;$('createRoom').disabled=false}},12000);
+  conn.on('open',()=>clearTimeout(timeout));
+ });
+ peer.on('error',err=>{setRoomMessage('Could not join: '+(err?.message||err?.type||'Check the code and try again.'));$('joinRoom').disabled=false;$('createRoom').disabled=false});
+}
+function leaveRoom(){
+ if(roomConnection){roomConnection.close();roomConnection=null}
+ if(peer){peer.destroy();peer=null}
+ roomCode='';roomRole='';clearRemoteAvatar();
+ $('roomCreated').hidden=true;$('createRoom').disabled=false;$('joinRoom').disabled=false;
+ $('status').textContent='MOTION LAB · CAMERA OFF';
+ setRoomMessage('You left the room.');
+}
+$('createRoom').addEventListener('click',createRoom);
+$('joinCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\\D/g,'').slice(0,4)});
+$('joinRoom').addEventListener('click',joinRoom);
+$('leaveRoom').addEventListener('click',leaveRoom);
 $('hideLobby').addEventListener('click',()=>$('lobby').hidden=true);
 async function requestCameraFirst(){
  $('gateMessage').textContent='Waiting for camera permission…';
