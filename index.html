@@ -12,7 +12,7 @@
 <div id="top"><div id="brand" class="panel">GESTURE <span style="color:#55ddff">ARENA</span></div><div id="status" class="panel">MOTION LAB · CAMERA OFF</div></div>
 <div id="readout" class="panel">BODY <b id="bodyState">waiting</b><br>HANDS <b id="handState">waiting</b><br>FPS <b id="fps">—</b></div>
 <div id="hint" class="panel">Stand back so your upper body is visible. Move slowly to test the tracking.</div>
-<div id="side" class="panel"><h2>Full-body + finger tracking</h2><p>Tracks your head, shoulders, arms, hands, fingers, torso, hips, legs and feet. Keep your whole body in frame for best results. Camera processing happens on this device.</p><button id="start">ENABLE CAMERA & TRACKING</button><button id="stop" disabled>STOP CAMERA</button><div id="message"></div></div>
+<div id="side" class="panel"><h2>Simple stickman avatar</h2><p>Tracks your head, arms, torso and legs. Keep your whole body in frame for best results. Camera processing happens on this device.</p><button id="start">ENABLE CAMERA & TRACKING</button><button id="stop" disabled>STOP CAMERA</button><div id="message"></div></div>
 <video id="video" playsinline muted autoplay></video>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -22,8 +22,8 @@ import {FilesetResolver,PoseLandmarker,HandLandmarker} from 'https://cdn.jsdeliv
 const $=id=>document.getElementById(id);
 let scene,camera,renderer,poseTask,handTask,stream,active=false,lastVideoTime=-1,frames=0,lastFps=performance.now(),cameraGranted=false;
 let peer=null,roomConnection=null,roomCode='',roomRole='',localPose=null,localHands=[],lastNetworkSend=0;
-const avatar=new THREE.Group(),poseNodes=[],poseBones=[],handRigs=[];
-const remoteAvatar=new THREE.Group(),remotePoseNodes=[],remotePoseBones=[],remoteHandRigs=[];
+const avatar=new THREE.Group(),poseNodes=[],poseBones=[],handRigs=[];\nlet localHead,localTorso;
+const remoteAvatar=new THREE.Group(),remotePoseNodes=[],remotePoseBones=[],remoteHandRigs=[];\nlet remoteHead,remoteTorso;
 const poseLinks=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[15,17],[15,19],[15,21],[16,18],[16,20],[16,22]];
 const handLinks=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[17,0]];
 const jointMat=new THREE.MeshStandardMaterial({color:0x8deaff,emissive:0x07536c,emissiveIntensity:1.2,metalness:.45,roughness:.25});
@@ -40,17 +40,17 @@ function init(){
  scene.add(new THREE.HemisphereLight(0xbbeaff,0x15243c,2.1));const light=new THREE.DirectionalLight(0xffffff,2.3);light.position.set(-4,8,8);scene.add(light);
  const floor=new THREE.Mesh(new THREE.CircleGeometry(5.5,64),new THREE.MeshStandardMaterial({color:0x102c43,metalness:.4,roughness:.65}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;scene.add(floor);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(4.7,.025,8,90),new THREE.MeshBasicMaterial({color:0x20b9e8}));ring.rotation.x=Math.PI/2;ring.position.y=.01;scene.add(ring);
- for(let i=0;i<33;i++)poseNodes.push(sphere(avatar,jointMat,.085));for(const [a,b] of poseLinks)poseBones.push([a,b,segment(avatar,boneMat,.075)]);
+ for(let i=0;i<33;i++)poseNodes.push(sphere(avatar,jointMat,.085));for(const [a,b] of poseLinks)poseBones.push([a,b,segment(avatar,boneMat,.13)]);\n localHead=sphere(avatar,mat(0xe9f3f8),.38);localHead.visible=false;localTorso=segment(avatar,boneMat,.19);localTorso.visible=false;
  for(let h=0;h<2;h++){const rig={nodes:[],bones:[]};for(let i=0;i<21;i++)rig.nodes.push(sphere(avatar,handMat,.045));for(const [a,b] of handLinks)rig.bones.push([a,b,segment(avatar,handMat,.025)]);handRigs.push(rig)}
  scene.add(avatar);avatar.position.set(-2.0,0,0);poseNodes.forEach(n=>n.visible=false);poseBones.forEach(x=>x[2].visible=false);handRigs.forEach(r=>{r.nodes.forEach(n=>n.visible=false);r.bones.forEach(x=>x[2].visible=false)});
- for(let i=0;i<33;i++){const n=sphere(remoteAvatar,jointMat,.085);n.visible=false;remotePoseNodes.push(n)}
+ for(let i=0;i<33;i++){const n=sphere(remoteAvatar,jointMat,.085);n.visible=false;remotePoseNodes.push(n)}\n remoteHead=sphere(remoteAvatar,mat(0xe9f3f8),.38);remoteHead.visible=false;remoteTorso=segment(remoteAvatar,boneMat,.19);remoteTorso.visible=false;
  for(const [a,b] of poseLinks){const m=segment(remoteAvatar,boneMat,.075);m.visible=false;remotePoseBones.push([a,b,m])}
  for(let h=0;h<2;h++){const rig={nodes:[],bones:[]};for(let i=0;i<21;i++){const n=sphere(remoteAvatar,handMat,.045);n.visible=false;rig.nodes.push(n)}for(const [a,b] of handLinks){const m=segment(remoteAvatar,handMat,.025);m.visible=false;rig.bones.push([a,b,m])}remoteHandRigs.push(rig)}
  remoteAvatar.position.set(2.0,0,0);scene.add(remoteAvatar);const grid=new THREE.GridHelper(16,32,0x1b7898,0x12334b);grid.position.y=0;scene.add(grid);
  animate();
 }
 function showPose(result){const p=result.landmarks?.[0];localPose=p||null;if(!p){$('bodyState').textContent='not found';poseNodes.forEach(n=>n.visible=false);poseBones.forEach(x=>x[2].visible=false);return}
- $('bodyState').textContent='tracking';const pts=p.map(point3);poseNodes.forEach((n,i)=>{n.visible=!!p[i]&&((p[i].visibility??1)>.35);if(n.visible)n.position.copy(pts[i])});
+ $('bodyState').textContent='tracking';const pts=p.map(point3);\n // Solid round head and one-piece cylinder torso; arms/legs are smooth cylinders.\n localHead.visible=true;localHead.position.copy(pts[0]).add(new THREE.Vector3(0,.22,0));\n const shoulder=pts[11].clone().add(pts[12]).multiplyScalar(.5),hip=pts[23].clone().add(pts[24]).multiplyScalar(.5);localTorso.visible=true;updateBone(localTorso,shoulder,hip);\n poseNodes.forEach((n,i)=>{n.visible=!!p[i]&&((p[i].visibility??1)>.35);if(n.visible)n.position.copy(pts[i])});
  poseBones.forEach(([a,b,m])=>{m.visible=(p[a]?.visibility??0)>.35&&(p[b]?.visibility??0)>.35;if(m.visible)updateBone(m,pts[a],pts[b])});
 }
 function showHands(result){
@@ -78,7 +78,7 @@ async function start(){if(!navigator.mediaDevices?.getUserMedia){$('message').te
 }
 function stop(){active=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').style.display='none';$('stop').disabled=true;$('status').textContent='MOTION LAB · CAMERA OFF';$('start').disabled=false;$('bodyState').textContent='waiting';$('handState').textContent='waiting';poseNodes.forEach(n=>n.visible=false);poseBones.forEach(x=>x[2].visible=false);handRigs.forEach(r=>{r.nodes.forEach(n=>n.visible=false);r.bones.forEach(x=>x[2].visible=false)})}
 function animate(){requestAnimationFrame(animate);if(active&&$('video').readyState>=2&&$('video').currentTime!==lastVideoTime){lastVideoTime=$('video').currentTime;try{const t=performance.now();showPose(poseTask.detectForVideo($('video'),t));showHands(handTask.detectForVideo($('video'),t));frames++;if(t-lastFps>1000){$('fps').textContent=frames;frames=0;lastFps=t}}catch(e){$('message').textContent='Tracking hiccup: '+e.message}}
- const now=performance.now();if(roomConnection?.open&&now-lastNetworkSend>50){lastNetworkSend=now;try{roomConnection.send({type:'motion',pose:localPose?.map(p=>({x:p.x,y:p.y,z:p.z,visibility:p.visibility??1}))||[],hands:localHands.map(hand=>hand.map(p=>({x:p.x,y:p.y,z:p.z})))})}catch(e){}}
+ const now=performance.now();if(roomConnection?.open&&now-lastNetworkSend>50){lastNetworkSend=now;try{roomConnection.send({type:'motion',pose:localPose?.map(p=>({x:p.x,y:p.y,z:p.z,visibility:p.visibility??1}))||[],hands:[]})}catch(e){}}
  if(renderer)renderer.render(scene,camera)}
 $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);
 // Multiplayer rooms use PeerJS Cloud for signaling and encrypted WebRTC data channels.
@@ -92,7 +92,7 @@ function renderRemoteMotion(data){
   remotePoseNodes.forEach((n,i)=>{n.visible=!!p[i]&&(p[i].visibility??1)>.35;if(n.visible)n.position.copy(pts[i])});
   remotePoseBones.forEach(([a,b,m])=>{m.visible=!!p[a]&&!!p[b]&&(p[a].visibility??1)>.35&&(p[b].visibility??1)>.35;if(m.visible)updateBone(m,pts[a],pts[b])});
  }
- const hands=Array.isArray(data?.hands)?data.hands:[];
+ const hands=[];
  remoteHandRigs.forEach((rig,index)=>{
   const landmarks=hands[index];
   if(!landmarks){rig.nodes.forEach(n=>n.visible=false);rig.bones.forEach(x=>x[2].visible=false);return}
