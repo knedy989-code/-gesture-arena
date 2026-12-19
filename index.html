@@ -45,14 +45,11 @@ function init(){
  camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(0,2.1,12);camera.lookAt(0,2.1,0);
  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;$('view').appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xc8edff,0x18283b,2.1));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(-4,8,8);scene.add(light);
- const floor=new THREE.Mesh(new THREE.CircleGeometry(5,64),new THREE.MeshStandardMaterial({color:0x102c43,roughness:.7}));floor.rotation.x=-Math.PI/2;floor.position.y=-.06;scene.add(floor);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(4.5,.025,8,90),new THREE.MeshBasicMaterial({color:0x20b9e8}));ring.rotation.x=Math.PI/2;ring.position.y=.01;scene.add(ring);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.36,24,20),headMaterial);head.visible=false;avatar.add(head);segments.head=head;
  // A clean stickman: one solid head, a cylinder torso, and simple cylinder limbs. No fingers or hand models.
  makeCylinder('torso',.16,bodyMaterial);
  for(const name of ['leftUpperArm','leftLowerArm','rightUpperArm','rightLowerArm','leftUpperLeg','leftLowerLeg','rightUpperLeg','rightLowerLeg'])makeCylinder(name,.105,bodyMaterial);
  scene.add(avatar);
- const grid=new THREE.GridHelper(14,28,0x1b7898,0x12334b);scene.add(grid);
  animate();
 }
 function updatePose(result){
