@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071321;color:#eef8ff;font:15px system-ui}#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
 #header{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
-#title{font-weight:900;letter-spacing:1.5px;font-size:17px;text-shadow:0 2px 12px #000}#status{font-size:12px;color:#8eeaff;background:#08192be8;border:1px solid #45cfff55;border-radius:12px;padding:9px 12px}
+#title{font-weight:900;letter-spacing:1.5px;font-size:17px;text-shadow:0 2px 12px #000}#status{font-size:12px;color:#8eeaff;background:#08192be8;border:1px solid #45cfff55;border-radius:12px;padding:9px 12px}#stopTop{pointer-events:auto;width:auto;padding:7px 11px;font-size:11px;border-radius:9px;background:#17384d;border:1px solid #55dfff66;display:none}#header{pointer-events:none}
 #controls{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(340px,calc(100vw - 28px));padding:14px;background:#08192beF;border:1px solid #45cfff55;border-radius:16px;text-align:center;box-shadow:0 10px 40px #0005}
 #controls p{font-size:12px;color:#b7ccdc;line-height:1.45;margin:0 0 10px}button{width:100%;border:0;border-radius:11px;padding:13px 16px;background:linear-gradient(120deg,#087ca8,#16b9d1);color:white;font-weight:850;font-size:14px}button:disabled{opacity:.55}#message{font-size:11px;color:#ffc4a9;margin-top:8px;min-height:14px}
 #video{position:fixed;right:12px;bottom:150px;width:min(145px,32vw);aspect-ratio:4/3;object-fit:cover;transform:scaleX(-1);border:1px solid #54dfff88;border-radius:12px;display:none;background:#08192b}
@@ -16,7 +16,7 @@
 </head>
 <body>
 <div id="view"></div>
-<div id="header"><div id="title">TRACKING HANGOUT</div><div id="status">CAMERA OFF</div></div>
+<div id="header"><div id="title">TRACKING HANGOUT</div><div style="display:flex;align-items:center;gap:7px"><div id="status">CAMERA OFF</div><button id="stopTop" type="button">STOP</button></div></div>
 <div id="controls"><p>Allow camera access and stand back so your body is visible. Your simple stickman follows your movements.</p><button id="start">START TRACKING</button><div id="message" role="status"></div></div>
 <video id="video" playsinline muted autoplay></video>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -80,7 +80,7 @@ async function start(){
   $('message').textContent='Loading body tracker…';
   const vision=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   tracker=await PoseLandmarker.createFromOptions(vision,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1});
-  active=true;$('status').textContent='TRACKING STARTED';$('message').textContent='Move around — your stickman will follow.';$('start').textContent='STOP TRACKING';$('start').disabled=false;
+  active=true;$('status').textContent='TRACKING STARTED';$('message').textContent='Move around — your stickman will follow.';$('start').textContent='TRACKING ON';$('start').disabled=true;$('controls').style.display='none';$('stopTop').style.display='block';
  }catch(e){
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
   $('status').textContent='CAMERA OFF';$('message').textContent=e.name==='NotAllowedError'?'Camera permission is needed. Allow it in your browser settings, then try again.':e.message;
@@ -88,7 +88,7 @@ async function start(){
  }
 }
 function stop(){
- active=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').style.display='none';
+ active=false;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;$('video').style.display='none';$('controls').style.display='block';$('stopTop').style.display='none';$('start').textContent='START TRACKING';$('start').disabled=false;
  Object.values(segments).forEach(m=>m.visible=false);$('status').textContent='CAMERA OFF';$('message').textContent='Tracking paused.';$('start').textContent='START TRACKING';
 }
 function animate(){
@@ -96,7 +96,7 @@ function animate(){
  if(active&&$('video').readyState>=2&&$('video').currentTime!==lastVideoTime){lastVideoTime=$('video').currentTime;try{updatePose(tracker.detectForVideo($('video'),performance.now()))}catch(e){$('message').textContent='Tracking paused briefly: '+e.message}}
  renderer.render(scene,camera);
 }
-$('start').addEventListener('click',()=>{if(active)stop();else start()});
+$('start').addEventListener('click',()=>{if(!active)start()});$('stopTop').addEventListener('click',stop);
 window.addEventListener('resize',()=>{if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 init();
 </script>
