@@ -5,10 +5,10 @@
 <title>Gesture Arena — Motion Capture Lab</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050b16;color:#eef8ff;font:15px system-ui}#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}.panel{background:#08192be8;border:1px solid #45cfff55;border-radius:15px;backdrop-filter:blur(12px);box-shadow:0 10px 40px #0005}#top{position:fixed;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}#brand{padding:10px 13px;font-weight:900;letter-spacing:1.5px}#status{padding:10px 13px;color:#8eeaff;font-size:12px;text-align:right}#side{position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(310px,calc(100vw - 24px));padding:14px}#side h2{font-size:16px;margin:0 0 8px}#side p{font-size:12px;line-height:1.45;color:#b7ccdc;margin:5px 0 10px}button{border:0;border-radius:11px;background:linear-gradient(120deg,#087ca8,#16b9d1);color:white;font-weight:800;padding:13px 16px;width:100%;font-size:14px}button:disabled{opacity:.5}#stop{margin-top:7px;background:#20384d}#video{position:fixed;right:12px;bottom:max(12px,env(safe-area-inset-bottom));width:min(210px,36vw);aspect-ratio:4/3;object-fit:cover;transform:scaleX(-1);border:1px solid #54dfff88;border-radius:14px;background:#0a1523;display:none}#readout{position:fixed;top:66px;left:12px;padding:9px 12px;font-size:12px;color:#b9d5e6;line-height:1.6}#readout b{color:#70e6ff}#message{color:#ffc4a9;white-space:pre-wrap;font-size:11px;margin-top:7px}#hint{position:fixed;right:12px;top:66px;max-width:180px;padding:9px 11px;font-size:11px;color:#b9d5e6;text-align:right}@media(max-width:520px){#video{width:125px}#hint{max-width:140px;font-size:10px}#side{max-width:235px}#side p{font-size:11px}}
-</style>
+#lobby{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100vw - 28px));padding:20px;background:#08192bf5}#lobby[hidden]{display:none}.lobby-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.eyebrow{font-size:10px;letter-spacing:2px;color:#62dcff;font-weight:900}.lobby-head h1{font-size:25px;margin:5px 0}.lobby-head p{font-size:12px;color:#b7ccdc;margin:0 0 17px}.smallbtn{width:36px;padding:5px;background:#20384d;font-size:23px}.room-created{margin-top:10px;padding:12px;border:1px solid #48d5ff66;border-radius:12px;text-align:center}.room-created span,.room-created small{display:block;color:#a8c5d6;font-size:10px}.room-created strong{display:block;font-size:34px;letter-spacing:8px;color:#72e5ff;padding:4px}.divider{display:flex;align-items:center;gap:10px;color:#85a9bf;font-size:10px;margin:17px 0}.divider:before,.divider:after{content:'';height:1px;background:#31536b;flex:1}#lobby label{display:block;font-size:11px;color:#b9d5e6;margin:0 0 7px}#joinCode{width:100%;border:1px solid #42728b;background:#06111e;color:#fff;border-radius:10px;padding:13px;font-size:22px;letter-spacing:9px;text-align:center;margin-bottom:8px;outline:none}#joinCode:focus{border-color:#53ddff}.secondary{background:#20384d}#lobbyMessage{font-size:11px;color:#ffc4a9;margin-top:10px;min-height:15px}@media(max-height:650px){#lobby{top:52%;padding:14px}}</style>
 </head>
 <body>
-<div id="view"></div>
+<div id="view"></div><div id="lobby" class="panel"><div class="lobby-head"><div><div class="eyebrow">GESTURE ARENA</div><h1>Enter the Arena</h1><p>Play solo now or prepare a room for a friend.</p></div><button id="hideLobby" class="smallbtn">×</button></div><button id="createRoom">CREATE GAME</button><div id="roomCreated" class="room-created" hidden><span>YOUR ROOM CODE</span><strong id="roomCode">----</strong><small>Local preview only — online room sharing needs the multiplayer server.</small></div><div class="divider"><span>OR JOIN A GAME</span></div><label for="joinCode">ENTER 4-DIGIT CODE</label><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="1234" autocomplete="one-time-code"><button id="joinRoom" class="secondary">JOIN GAME</button><div id="lobbyMessage" role="status"></div></div>
 <div id="top"><div id="brand" class="panel">GESTURE <span style="color:#55ddff">ARENA</span></div><div id="status" class="panel">MOTION LAB · CAMERA OFF</div></div>
 <div id="readout" class="panel">BODY <b id="bodyState">waiting</b><br>HANDS <b id="handState">waiting</b><br>FPS <b id="fps">—</b></div>
 <div id="hint" class="panel">Stand back so your upper body is visible. Move slowly to test the tracking.</div>
@@ -73,6 +73,20 @@ function stop(){active=false;if(stream)stream.getTracks().forEach(t=>t.stop());s
 function animate(){requestAnimationFrame(animate);if(active&&$('video').readyState>=2&&$('video').currentTime!==lastVideoTime){lastVideoTime=$('video').currentTime;try{const t=performance.now();showPose(poseTask.detectForVideo($('video'),t));showHands(handTask.detectForVideo($('video'),t));frames++;if(t-lastFps>1000){$('fps').textContent=frames;frames=0;lastFps=t}}catch(e){$('message').textContent='Tracking hiccup: '+e.message}}
  if(renderer)renderer.render(scene,camera)}
 $('start').addEventListener('click',start);$('stop').addEventListener('click',stop);
+// Lobby controls. Codes are preview-only until a realtime room server is connected.
+$('createRoom').addEventListener('click',()=>{
+ const code=String(Math.floor(1000+Math.random()*9000));
+ $('roomCode').textContent=code;
+ $('roomCreated').hidden=false;
+ $('lobbyMessage').textContent='Preview room created. Online invitations are not active yet.';
+});
+$('joinCode').addEventListener('input',e=>{e.target.value=e.target.value.replace(/\\D/g,'').slice(0,4)});
+$('joinRoom').addEventListener('click',()=>{
+ const code=$('joinCode').value.trim();
+ $('lobbyMessage').textContent=code.length===4?'Room joining is not connected yet. The multiplayer room server still needs to be added.':'Enter all 4 digits to continue.';
+});
+$('hideLobby').addEventListener('click',()=>$('lobby').hidden=true);
+
 window.addEventListener('resize',()=>{if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 init();
 </script>
